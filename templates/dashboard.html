@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon, group_icon, group_tone %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <div class="hero-text">
+        <p class="eyebrow">{{ icon('activity') }} Overview</p>
+        <h1>Welcome back, {{ (session.get('full_name') or 'there').split(' ')[0] }}</h1>
+        <p class="muted">Here is everything happening across your company database today.</p>
+    </div>
+    <div class="actions">
+        <a class="btn btn-outline" href="{{ url_for('list_records', table_name='employees') }}">{{ icon('users') }} Employees</a>
+        <a class="btn btn-primary" href="{{ url_for('analytics') }}">{{ icon('analytics') }} Open Analytics</a>
+    </div>
+</section>
+
+<div class="stats">
+    <div class="stat tone-1">
+        <span class="stat-icon">{{ icon('database') }}</span>
+        <div class="stat-body"><span class="stat-label">Database tables</span><span class="stat-number">{{ table_count }}</span></div>
+    </div>
+    <div class="stat tone-3">
+        <span class="stat-icon">{{ icon('list') }}</span>
+        <div class="stat-body"><span class="stat-label">Active records</span><span class="stat-number">{{ '{:,}'.format(total_records) }}</span></div>
+    </div>
+    <div class="stat tone-5">
+        <span class="stat-icon">{{ icon('grid') }}</span>
+        <div class="stat-body"><span class="stat-label">Modules</span><span class="stat-number">{{ groups | length }}</span></div>
+    </div>
+    <div class="stat tone-4">
+        <span class="stat-icon">{{ icon('shield') }}</span>
+        <div class="stat-body"><span class="stat-label">Your role</span><span class="stat-number">{{ session.get('role') | capitalize }}</span></div>
+    </div>
+</div>
+
+{% if recent_tables %}
+<div class="recent-strip">
+    <span class="recent-label">{{ icon('clock') }} Recently opened <span class="muted small">(session)</span></span>
+    <div class="chip-row">
+        {% for t in recent_tables %}
+            <a class="chip" href="{{ url_for('list_records', table_name=t.table) }}">{{ t.label }}</a>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<div class="section-head">
+    <h2>Modules</h2>
+    <p class="muted small">Every table, grouped by business area. Click one to browse its records.</p>
+</div>
+
+<div class="module-grid">
+{% for group, tables in groups.items() %}
+    <div class="module tone-{{ group_tone(group) }}">
+        <div class="module-head">
+            <span class="module-icon">{{ group_icon(group) }}</span>
+            <div>
+                <h3>{{ group }}</h3>
+                <p class="muted small">{{ tables | length }} tables &middot; {{ tables | sum(attribute='count') }} records</p>
+            </div>
+        </div>
+        <ul class="module-tables">
+            {% for t in tables %}
+                <li>
+                    <a href="{{ url_for('list_records', table_name=t.table) }}">
+                        <span>{{ t.label }}</span>
+                        <span class="pill">{{ t.count }}</span>
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+    </div>
+{% endfor %}
+</div>
+
+<div class="card no-pad">
+    <div class="card-head padded">
+        <div>
+            <h2 class="card-title">Recent activity</h2>
+            <p class="card-sub">Saved in the <code>activity_logs</code> table</p>
+        </div>
+    </div>
+    {% if recent_logs %}
+        <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>When</th><th>User</th><th>Action</th><th>Table</th><th>Details</th></tr></thead>
+            <tbody>
+            {% for log in recent_logs %}
+                <tr>
+                    <td class="nowrap muted">{{ log.created_at.strftime('%d %b, %I:%M %p') }}</td>
+                    <td><span class="who"><span class="avatar xs">{{ (log.created_by or '?')[:1] | upper }}</span>{{ log.created_by }}</span></td>
+                    <td><span class="badge badge-{{ log.action | lower }}">{{ log.action }}</span></td>
+                    <td><code>{{ log.table_name }}</code></td>
+                    <td>{{ log.details or '-' }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    {% else %}
+        <p class="empty">No activity yet.</p>
+    {% endif %}
+</div>
+{% endblock %}

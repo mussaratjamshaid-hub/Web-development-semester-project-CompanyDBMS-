@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ model.label }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <p class="breadcrumb">{{ model.group }} / <code>{{ model.table }}</code></p>
+        <h1>{{ model.label }}</h1>
+        <p class="muted"><span class="pill">{{ pagination.total }}</span> active record(s)</p>
+    </div>
+    <div class="actions">
+        <a class="btn btn-outline" href="{{ url_for('trash', table_name=model.table) }}">{{ icon('trash') }} Recycle Bin</a>
+        {% if model.can_edit %}
+            <a class="btn btn-primary" href="{{ url_for('create_record', table_name=model.table) }}">{{ icon('plus') }} Add New</a>
+        {% endif %}
+    </div>
+</div>
+
+{# GET form: search text stays in the URL (?q=...) #}
+<form method="get" class="search-bar">
+    <div class="input-icon">
+        {{ icon('search') }}
+        <input type="text" name="q" value="{{ search }}" placeholder="Search {{ model.label | lower }}...">
+    </div>
+    <button type="submit" class="btn btn-outline">Search</button>
+    {% if search %}<a class="btn btn-ghost" href="{{ url_for('list_records', table_name=model.table) }}">Clear</a>{% endif %}
+</form>
+
+<div class="card no-pad">
+    {% if pagination.items %}
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    {% for f in fields %}<th>{{ f.label }}</th>{% endfor %}
+                    <th class="text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for record in pagination.items %}
+                <tr>
+                    <td class="id-cell">#{{ record.id }}</td>
+                    {% for f in fields %}<td>{{ display_value(record, f) }}</td>{% endfor %}
+                    <td class="text-right nowrap">
+                        <div class="row-actions">
+                        <a class="icon-btn sm" title="View" href="{{ url_for('view_record', table_name=model.table, record_id=record.id) }}">{{ icon('eye') }}</a>
+                        {% if model.can_edit %}
+                            <a class="icon-btn sm" title="Edit" href="{{ url_for('edit_record', table_name=model.table, record_id=record.id) }}">{{ icon('edit') }}</a>
+                            {% if is_admin %}
+                            <form class="inline" method="post"
+                                  action="{{ url_for('delete_record', table_name=model.table, record_id=record.id) }}"
+                                  onsubmit="return confirm('Move record #{{ record.id }} to the Recycle Bin?');">
+                                <button type="submit" class="icon-btn sm danger" title="Delete">{{ icon('trash') }}</button>
+                            </form>
+                            {% endif %}
+                        {% endif %}
+                        </div>
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <p class="empty">No records found{% if search %} for "{{ search }}"{% endif %}.</p>
+    {% endif %}
+</div>
+
+{% if pagination.pages > 1 %}
+<div class="pagination">
+    {% if pagination.has_prev %}
+        <a class="btn btn-sm btn-outline" href="{{ url_for('list_records', table_name=model.table, page=pagination.prev_num, q=search or None) }}">{{ icon('arrow-left') }} Previous</a>
+    {% endif %}
+    <span>Page {{ pagination.page }} of {{ pagination.pages }}</span>
+    {% if pagination.has_next %}
+        <a class="btn btn-sm btn-outline" href="{{ url_for('list_records', table_name=model.table, page=pagination.next_num, q=search or None) }}">Next {{ icon('arrow-right') }}</a>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}

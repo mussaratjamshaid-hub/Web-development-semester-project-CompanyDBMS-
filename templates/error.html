@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Error {{ code }}{% endblock %}
+
+{% block content %}
+<div class="card error-card">
+    <div class="error-code">{{ code }}</div>
+    <p>{{ message }}</p>
+    <a class="btn btn-primary" href="{{ url_for('dashboard') }}">Go to Dashboard</a>
+</div>
+{% endblock %}
+
+{% block auth_content %}
+<div class="auth-card error-card">
+    <div class="error-code">{{ code }}</div>
+    <p>{{ message }}</p>
+    <a class="btn btn-primary" href="{{ url_for('login') }}">Go to Login</a>
+</div>
+{% endblock %}

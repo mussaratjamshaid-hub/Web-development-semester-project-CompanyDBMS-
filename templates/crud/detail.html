@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ model.label }} #{{ record.id }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <p class="breadcrumb">{{ model.group }} / <a href="{{ url_for('list_records', table_name=model.table) }}">{{ model.label }}</a></p>
+        <h1>{{ record }} <span class="id-tag">#{{ record.id }}</span></h1>
+    </div>
+    <div class="actions">
+        <a class="btn btn-outline" href="{{ url_for('list_records', table_name=model.table) }}">{{ icon('arrow-left') }} Back to list</a>
+        {% if model.can_edit %}
+            <a class="btn btn-primary" href="{{ url_for('edit_record', table_name=model.table, record_id=record.id) }}">{{ icon('edit') }} Edit</a>
+            {% if is_admin %}
+            <form class="inline" method="post" action="{{ url_for('delete_record', table_name=model.table, record_id=record.id) }}"
+                  onsubmit="return confirm('Move this record to the Recycle Bin?');">
+                <button type="submit" class="btn btn-danger-soft">{{ icon('trash') }} Delete</button>
+            </form>
+            {% endif %}
+        {% endif %}
+    </div>
+</div>
+
+<div class="grid-2">
+    <div class="card">
+        <h2 class="card-h">{{ icon('table') }} Details</h2>
+        <table class="detail-table">
+            <tr><th>ID (primary key)</th><td>{{ record.id }}</td></tr>
+            {% for f in fields %}
+                <tr>
+                    <th>{{ f.label }}{% if f.fk_model %} <span class="muted small">(FK)</span>{% endif %}</th>
+                    <td>
+                        {% set parent_value = record | attr(f.name) %}
+                        {% if f.fk_model and parent_value %}
+                            <a href="{{ url_for('view_record', table_name=f.fk_table, record_id=parent_value) }}">{{ display_value(record, f) }}</a>
+                        {% else %}
+                            {{ display_value(record, f) }}
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+        </table>
+    </div>
+
+    <div class="card">
+        <h2 class="card-h">{{ icon('clock') }} Audit information</h2>
+        <table class="detail-table">
+            {% for name in audit_fields %}
+                <tr><th>{{ name }}</th><td>{{ display_value(record, {'name': name, 'rel_name': None}) }}</td></tr>
+            {% endfor %}
+        </table>
+    </div>
+</div>
+
+{% if children %}
+<div class="card">
+    <h2 class="card-h">{{ icon('link') }} Related records <span class="muted small">(one-to-many relationships)</span></h2>
+    <div class="related-grid">
+        {% for child in children %}
+            <div class="related-box">
+                <h3><a href="{{ url_for('list_records', table_name=child.table) }}">{{ child.label }}</a>
+                    <span class="badge">{{ child['items'] | length }}</span></h3>
+                {% if child['items'] %}
+                    <ul>
+                    {% for item in child['items'][:5] %}
+                        <li><a href="{{ url_for('view_record', table_name=child.table, record_id=item.id) }}">{{ item }}</a></li>
+                    {% endfor %}
+                    {% if child['items'] | length > 5 %}<li class="muted">and {{ child['items'] | length - 5 }} more...</li>{% endif %}
+                    </ul>
+                {% else %}
+                    <p class="muted small">None</p>
+                {% endif %}
+            </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}

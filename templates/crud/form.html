@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% set is_edit = record is not none %}
+{% block title %}{{ 'Edit' if is_edit else 'Add' }} {{ model.label }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <p class="breadcrumb">{{ model.group }} / <code>{{ model.table }}</code></p>
+        <h1>{{ 'Edit' if is_edit else 'Add New' }} Record: {{ model.label }}{% if is_edit %} <span class="id-tag">#{{ record.id }}</span>{% endif %}</h1>
+        <p class="muted">Fields marked <span class="req">*</span> are required.</p>
+    </div>
+    <a class="btn btn-outline" href="{{ url_for('view_record', table_name=model.table, record_id=record.id) if is_edit else url_for('list_records', table_name=model.table) }}">{{ icon('arrow-left') }} Cancel</a>
+</div>
+
+<div class="card form-card">
+    {# One form template for all tables: fields come from the model columns #}
+    <form method="post" novalidate>
+        <div class="form-grid">
+        {% for f in fields %}
+            {% set current = values.get(f.name, '') | string %}
+            <div class="form-group {% if f.input_type == 'textarea' %}full{% endif %} {% if errors.get(f.name) %}has-error{% endif %}">
+                <label for="{{ f.name }}">{{ f.label }} {% if f.required %}<span class="req">*</span>{% endif %}</label>
+
+                {% if f.input_type == 'select' %}
+                    <select id="{{ f.name }}" name="{{ f.name }}" {% if f.required %}required{% endif %}>
+                        <option value="">-- Select {{ f.label }} --</option>
+                        {% for value, text in f.options %}
+                            <option value="{{ value }}" {% if value == current %}selected{% endif %}>{{ text }}</option>
+                        {% endfor %}
+                    </select>
+                {% elif f.input_type == 'textarea' %}
+                    <textarea id="{{ f.name }}" name="{{ f.name }}" rows="4"
+                              {% if f.required %}required{% endif %}>{{ current }}</textarea>
+                {% else %}
+                    <input type="{{ f.input_type }}" id="{{ f.name }}" name="{{ f.name }}" value="{{ current }}"
+                           {% if f.required %}required{% endif %}
+                           {% if f.max_length %}maxlength="{{ f.max_length }}"{% endif %}
+                           {% if f.step %}step="{{ f.step }}"{% endif %}
+                           {% if f.min is not none %}min="{{ f.min }}"{% endif %}
+                           {% if f.max is not none %}max="{{ f.max }}"{% endif %}>
+                {% endif %}
+
+                {% if errors.get(f.name) %}<small class="error-text">{{ errors[f.name] }}</small>{% endif %}
+            </div>
+        {% endfor %}
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">{{ icon('edit' if is_edit else 'plus') }} {{ 'Save Changes' if is_edit else 'Create Record' }}</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

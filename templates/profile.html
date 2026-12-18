@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}My Profile{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>My Profile</h1>
+        <p class="muted">Your account details and password</p>
+    </div>
+</div>
+
+<div class="grid-2">
+    <div class="card">
+        <div class="profile-head"><span class="avatar lg">{{ (user.full_name or '?')[:1] | upper }}</span><div><h2 class="card-title">{{ user.full_name }}</h2><p class="card-sub">@{{ user.username }}</p></div></div>
+        <table class="detail-table">
+            <tr><th>Username</th><td>{{ user.username }}</td></tr>
+            <tr><th>Full Name</th><td>{{ user.full_name }}</td></tr>
+            <tr><th>Email</th><td>{{ user.email }}</td></tr>
+            <tr><th>Role</th><td><span class="badge badge-{{ user.role }}">{{ user.role }}</span></td></tr>
+            <tr><th>Member since</th><td>{{ user.created_at.strftime('%d %b %Y') }}</td></tr>
+            <tr><th>Session data</th><td class="muted">user_id={{ session.get('user_id') }}, role={{ session.get('role') }}</td></tr>
+        </table>
+    </div>
+
+    <div class="card">
+        <h2 class="card-h">{{ icon('lock') }} Change Password</h2>
+        <form method="post" novalidate>
+            {% for name, label in [('current_password', 'Current Password'), ('new_password', 'New Password'),
+                                   ('confirm_password', 'Confirm New Password')] %}
+                <div class="form-group {% if errors.get(name) %}has-error{% endif %}">
+                    <label for="{{ name }}">{{ label }}</label>
+                    <input type="password" id="{{ name }}" name="{{ name }}" required>
+                    {% if errors.get(name) %}<small class="error-text">{{ errors[name] }}</small>{% endif %}
+                </div>
+            {% endfor %}
+            <button type="submit" class="btn btn-primary">Update Password</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

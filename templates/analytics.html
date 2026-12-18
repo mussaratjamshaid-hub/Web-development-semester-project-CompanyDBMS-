@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Analytics{% endblock %}
+
+{#
+    Analytics page. Every number comes from the dictionary "a" built in analytics.py.
+    Charts are plain SVG (no JavaScript library), coloured by CSS variables,
+    so they switch automatically between light and dark mode.
+#}
+
+{# Reusable donut chart (macro = a small template function) #}
+{% macro donut_chart(d, caption) %}
+<div class="donut-wrap">
+    <svg class="donut" viewBox="0 0 150 150" role="img" aria-label="{{ caption }}">
+        <circle class="track" cx="75" cy="75" r="{{ d.radius }}" stroke-width="22"/>
+        {% for s in d.segments %}
+            <circle class="seg s-{{ s.color }}" cx="75" cy="75" r="{{ d.radius }}" stroke-width="22"
+                    stroke-dasharray="{{ s.dash }}" stroke-dashoffset="{{ s.offset }}" transform="rotate(-90 75 75)">
+                <title>{{ s.label }}: Rs {{ '{:,.0f}'.format(s.value) }} ({{ '%.0f' | format(s.pct) }}%)</title>
+            </circle>
+        {% endfor %}
+        <text class="center-value" x="75" y="77" text-anchor="middle">{{ d.total | money }}</text>
+        <text class="center-label" x="75" y="92" text-anchor="middle">{{ caption }}</text>
+    </svg>
+    <ul class="legend">
+        {% for s in d.segments %}
+            <li>
+                <strong><i class="swatch bg-{{ s.color }}"></i>{{ s.label }}</strong>
+                <span>{{ '%.0f' | format(s.pct) }}% &middot; {{ s.value | money }}</span>
+            </li>
+        {% endfor %}
+    </ul>
+</div>
+{% endmacro %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Analytics</h1>
+        {% if a %}
+            <p class="muted">{{ a.period }} &middot; {{ a.order_count }} orders &middot; calculated live from the database</p>
+        {% endif %}
+    </div>
+    <a class="btn btn-outline btn-sm" href="{{ url_for('dashboard') }}">{{ icon('arrow-left') }} Dashboard</a>
+</div>
+
+{% if not a %}
+    <div class="card">
+        <p class="empty">No sales orders yet. Add some records in <a href="{{ url_for('list_records', table_name='sales_orders') }}">Sales Orders</a> to see the charts.</p>
+    </div>
+{% else %}
+
+{# ---------- KPI cards ---------- #}
+<div class="kpi-grid">
+    {% for k in a.kpis %}
+        <div class="kpi">
+            <div class="kpi-label">{{ k.label }}</div>
+            <div class="kpi-value">{{ k.value }}</div>
+            <div class="kpi-note">{{ k.note }}</div>
+            <svg class="spark" viewBox="0 0 72 28" preserveAspectRatio="none"><polyline points="{{ k.spark }}"/></svg>
+        </div>
+    {% endfor %}
+</div>
+
+{# ---------- Row 1: monthly revenue, payments, categories ---------- #}
+<div class="an-grid an-row-1">
+    <div class="card">
+        <div class="card-head"><div>
+            <h2 class="card-title">Monthly revenue</h2>
+            <p class="card-sub">Total sales per month (cancelled orders excluded)</p>
+        </div></div>
+        {% set c = a.revenue_chart %}
+        <svg class="chart" viewBox="0 0 {{ c.width }} {{ c.height }}" role="img" aria-label="Monthly revenue line chart">
+            {% for g in c.grid %}
+                <line class="grid-line" x1="{{ c.left }}" x2="{{ c.right }}" y1="{{ g.y }}" y2="{{ g.y }}"/>
+                <text x="{{ c.left - 8 }}" y="{{ g.y + 3 }}" text-anchor="end">{{ g.label }}</text>
+            {% endfor %}
+            <path class="area" d="{{ c.area }}"/>
+            <path class="line" d="{{ c.line }}"/>
+            {% for p in c.points %}
+                <circle class="dot" cx="{{ p.x }}" cy="{{ p.y }}" r="3.5"><title>{{ p.label }}: Rs {{ '{:,.0f}'.format(p.value) }}</title></circle>
+                <text x="{{ p.x }}" y="{{ c.base_y + 17 }}" text-anchor="middle">{{ p.label }}</text>
+            {% endfor %}
+            {% if c.peak %}
+                <text class="peak-label" x="{{ c.peak.x }}" y="{{ c.peak.y - 10 }}" text-anchor="middle">Rs {{ c.peak.value | short }}</text>
+            {% endif %}
+        </svg>
+    </div>
+
+    <div class="card">
+        <div class="card-head"><div>
+            <h2 class="card-title">Payments by method</h2>
+            <p class="card-sub">Share of money received</p>
+        </div></div>
+        {{ donut_chart(a.payment_donut, 'received') }}
+    </div>
+
+    <div class="card">
+        <div class="card-head"><div>
+            <h2 class="card-title">Revenue by category</h2>
+            <p class="card-sub">Product sales, highest to lowest</p>
+        </div></div>
+        <div class="hbars">
+            {% for row in a.categories %}
+                <div class="hbar">
+                    <span class="hbar-label" title="{{ row.label }}">{{ row.label }}</span>
+                    <div class="hbar-track"><div class="hbar-fill" style="width: {{ '%.1f' | format(row.pct) }}%"></div></div>
+                    <span class="hbar-value">{{ row.value | money }}</span>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+{# ---------- Row 2: cities, top products, highlights ---------- #}
+<div class="an-grid an-row-2">
+    <div class="card">
+        <div class="card-head"><div>
+            <h2 class="card-title">Revenue by city</h2>
+            <p class="card-sub">Where our clients are</p>
+        </div></div>
+        <div class="vbars">
+            {% for row in a.cities %}
+                <div class="vbar" title="{{ row.label }}: Rs {{ '{:,.0f}'.format(row.value) }}">
+                    <span class="vbar-value">{{ row.value | money }}</span>
+                    <div class="vbar-col"><div class="vbar-fill" style="height: {{ '%.1f' | format(row.pct) }}%"></div></div>
+                    <span class="vbar-label">{{ row.label }}</span>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-head"><div>
+            <h2 class="card-title">Top 5 products</h2>
+            <p class="card-sub">Ranked by revenue</p>
+        </div></div>
+        <div class="table-wrap">
+            <table class="data-table compact-table">
+                <thead><tr><th>Product</th><th class="num">Units</th><th class="num">Revenue</th><th class="num">Share</th></tr></thead>
+                <tbody>
+                {% for p in a.top_products %}
+                    <tr>
+                        <td>{{ p.name }}</td>
+                        <td class="num">{{ p.units }}</td>
+                        <td class="num"><strong>{{ p.revenue | money }}</strong></td>
+                        <td class="num">{{ '%.1f' | format(p.share) }}%</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="stack">
+        {% for h in a.highlights %}
+            <div class="card">
+                <div class="highlight-label">{{ h.label }}</div>
+                <div class="highlight-value">{{ h.value }}</div>
+                <p class="highlight-note">{{ h.note }}</p>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+
+{# ---------- Row 3: expenses by department, invoices by status ---------- #}
+<div class="an-grid an-row-3">
+    <div class="card">
+        <div class="card-head"><div>
+            <h2 class="card-title">Expenses by department</h2>
+            <p class="card-sub">Money spent in {{ a.year }}</p>
+        </div></div>
+        <div class="hbars">
+            {% for row in a.departments %}
+                <div class="hbar">
+                    <span class="hbar-label" title="{{ row.label }}">{{ row.label }}</span>
+                    <div class="hbar-track"><div class="hbar-fill orange" style="width: {{ '%.1f' | format(row.pct) }}%"></div></div>
+                    <span class="hbar-value">{{ row.value | money }}</span>
+                </div>
+            {% else %}
+                <p class="muted">No expenses recorded in {{ a.year }}.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-head"><div>
+            <h2 class="card-title">Invoices by status</h2>
+            <p class="card-sub">Amount billed to clients</p>
+        </div></div>
+        {{ donut_chart(a.invoice_donut, 'invoiced') }}
+    </div>
+</div>
+{% endif %}
+{% endblock %}

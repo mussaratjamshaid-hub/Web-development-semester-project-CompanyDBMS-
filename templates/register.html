@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Register{% endblock %}
+
+{# Logged-out visitor: centered card #}
+{% block auth_content %}
+<div class="auth-card">
+    <div class="auth-header">
+        <h1>Create your account</h1>
+        <p class="muted">New accounts get the "staff" role</p>
+    </div>
+    {% include "_register_form.html" %}
+    <p class="auth-footer">Already registered? <a href="{{ url_for('login') }}">Login</a></p>
+</div>
+{% endblock %}
+
+{# Logged-in admin: normal page inside the app #}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Add User</h1>
+        <p class="muted">Create a new staff login account</p>
+    </div>
+    <a class="btn btn-outline" href="{{ url_for('list_records', table_name='users') }}">Back to Users</a>
+</div>
+<div class="card form-card">
+    {% include "_register_form.html" %}
+</div>
+{% endblock %}

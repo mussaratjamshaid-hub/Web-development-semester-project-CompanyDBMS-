@@ -1,0 +1,14 @@
+{# Shared register form: used on the public register page and by an admin inside the app #}
+<form method="post" novalidate>
+    {% for name, label, type in [('username', 'Username', 'text'), ('full_name', 'Full Name', 'text'),
+                                 ('email', 'Email', 'email'), ('password', 'Password', 'password'),
+                                 ('confirm_password', 'Confirm Password', 'password')] %}
+        <div class="form-group {% if errors.get(name) %}has-error{% endif %}">
+            <label for="{{ name }}">{{ label }} <span class="req">*</span></label>
+            <input type="{{ type }}" id="{{ name }}" name="{{ name }}" required
+                   value="{{ values.get(name, '') if type != 'password' else '' }}">
+            {% if errors.get(name) %}<small class="error-text">{{ errors[name] }}</small>{% endif %}
+        </div>
+    {% endfor %}
+    <button type="submit" class="btn btn-primary btn-block btn-lg">Create Account</button>
+</form>

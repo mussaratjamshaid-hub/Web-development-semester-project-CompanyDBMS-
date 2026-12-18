@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Recycle Bin - {{ model.label }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <p class="breadcrumb">{{ model.group }} / <a href="{{ url_for('list_records', table_name=model.table) }}">{{ model.label }}</a></p>
+        <h1>Recycle Bin: {{ model.label }}</h1>
+        <p class="muted">Soft-deleted records are still in the database (is_deleted = True). An admin can restore them.</p>
+    </div>
+    <a class="btn btn-outline" href="{{ url_for('list_records', table_name=model.table) }}">{{ icon('arrow-left') }} Back to list</a>
+</div>
+
+<div class="card no-pad">
+    {% if records %}
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    {% for f in fields %}<th>{{ f.label }}</th>{% endfor %}
+                    <th>Deleted By</th><th>Deleted At</th><th class="text-right">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for record in records %}
+                <tr class="deleted-row">
+                    <td class="id-cell">#{{ record.id }}</td>
+                    {% for f in fields %}<td>{{ display_value(record, f) }}</td>{% endfor %}
+                    <td>{{ record.deleted_by }}</td>
+                    <td>{{ record.deleted_at.strftime('%d %b %Y, %I:%M %p') }}</td>
+                    <td class="text-right">
+                        {% if is_admin %}
+                        <form class="inline" method="post" action="{{ url_for('restore_record', table_name=model.table, record_id=record.id) }}">
+                            <button type="submit" class="btn btn-sm btn-success-soft">{{ icon('restore') }} Restore</button>
+                        </form>
+                        {% else %}
+                            <span class="muted small">Admin only</span>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <div class="empty">{{ icon('trash', 'ico empty-ico') }}<p>The Recycle Bin is empty.</p></div>
+    {% endif %}
+</div>
+{% endblock %}

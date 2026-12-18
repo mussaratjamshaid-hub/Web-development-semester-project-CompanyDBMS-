@@ -1,0 +1,159 @@
+{% from "_icons.html" import icon, group_icon, group_tone %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="{{ 'dark' if theme == 'dark' else 'light' }}">
+    <title>{% block title %}Home{% endblock %} | Company DBMS</title>
+    {# Inter font (falls back to system fonts when offline) #}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+{# The theme class comes from the "theme" cookie (dark by default), so the page is drawn in the right colours straight away #}
+<body class="theme-{{ theme }}">
+
+{% if session.get('user_id') %}
+    <div class="app">
+        {# ---------- Sidebar: brand + all tables grouped by module ---------- #}
+        <aside class="sidebar">
+            <a class="brand" href="{{ url_for('dashboard') }}">
+                <span class="brand-logo">{{ icon('database') }}</span>
+                <span class="brand-text">
+                    <strong>Company DBMS</strong>
+                    <small>{{ table_count }} tables &middot; SQLite</small>
+                </span>
+            </a>
+
+            <nav class="side-nav">
+                <a class="side-link main {% if request.endpoint == 'dashboard' %}active{% endif %}" href="{{ url_for('dashboard') }}">
+                    {{ icon('dashboard') }} Dashboard
+                </a>
+                <a class="side-link main {% if request.endpoint == 'analytics' %}active{% endif %}" href="{{ url_for('analytics') }}">
+                    {{ icon('analytics') }} Analytics
+                </a>
+
+                <div class="side-search">
+                    {{ icon('search') }}
+                    <input type="search" id="side-filter" placeholder="Find a table..." autocomplete="off" aria-label="Filter tables">
+                </div>
+
+                <div class="side-label">Modules</div>
+                {% for group, tables in nav_groups.items() %}
+                    {% set group_open = tables | selectattr('table', 'equalto', current_table | default('')) | list %}
+                    <details class="side-group tone-{{ group_tone(group) }}" {% if group_open %}open{% endif %}>
+                        <summary>
+                            <span class="side-group-icon">{{ group_icon(group) }}</span>
+                            <span class="side-group-name">{{ group }}</span>
+                            <span class="count">{{ tables | length }}</span>
+                            {{ icon('chevron', 'ico chevron') }}
+                        </summary>
+                        <div class="side-group-links">
+                        {% for t in tables %}
+                            <a class="side-link sub {% if t.table == current_table | default('') %}active{% endif %}"
+                               href="{{ url_for('list_records', table_name=t.table) }}">{{ t.label }}</a>
+                        {% endfor %}
+                        </div>
+                    </details>
+                {% endfor %}
+                <p class="side-empty" hidden>No table matches.</p>
+            </nav>
+        </aside>
+
+        <div class="app-main">
+            {# ---------- Top bar (shown on every page after login) ---------- #}
+            <header class="topbar">
+                <div class="topbar-title">{% block topbar_title %}{{ self.title() }}{% endblock %}</div>
+                <div class="topbar-right">
+                    <form action="{{ url_for('toggle_theme') }}" method="post" class="inline">
+                        <input type="hidden" name="next" value="{{ request.full_path }}">
+                        <button type="submit" class="icon-btn" title="Switch to {{ 'light' if theme == 'dark' else 'dark' }} mode (saved in a cookie)">
+                            {{ icon('sun' if theme == 'dark' else 'moon') }}
+                        </button>
+                    </form>
+                    <span class="topbar-divider"></span>
+                    <a class="user-chip" href="{{ url_for('profile') }}">
+                        <span class="avatar">{{ (session.get('full_name') or '?')[:1] | upper }}</span>
+                        <span class="user-meta">
+                            <span class="user-name">{{ session.get('full_name') }}</span>
+                            <span class="user-role">{{ session.get('role') | capitalize }}</span>
+                        </span>
+                    </a>
+                    <form action="{{ url_for('logout') }}" method="post" class="inline">
+                        <button type="submit" class="icon-btn" title="Logout">{{ icon('logout') }}</button>
+                    </form>
+                </div>
+            </header>
+
+            <main class="content">
+                {% include "_flash.html" %}
+                {% block content %}{% endblock %}
+            </main>
+
+            <footer class="footer">
+                <span>Company Database Management System</span>
+                <span class="muted">Flask &middot; SQLAlchemy &middot; SQLite &middot; {{ table_count }} tables</span>
+            </footer>
+        </div>
+    </div>
+
+    <script>
+        /* Sidebar filter: hides tables whose name does not match (pure front-end, no request). */
+        (function () {
+            var input = document.getElementById('side-filter');
+            if (!input) return;
+            var groups = document.querySelectorAll('.side-group');
+            var empty = document.querySelector('.side-empty');
+            input.addEventListener('input', function () {
+                var q = input.value.trim().toLowerCase(), any = false;
+                groups.forEach(function (g) {
+                    var hits = 0;
+                    g.querySelectorAll('.side-link').forEach(function (a) {
+                        var ok = !q || a.textContent.toLowerCase().indexOf(q) !== -1;
+                        a.hidden = !ok; if (ok) hits++;
+                    });
+                    g.hidden = hits === 0;
+                    if (q) { g.open = hits > 0; }
+                    if (hits) any = true;
+                });
+                empty.hidden = any;
+            });
+        })();
+    </script>
+{% else %}
+    <main class="auth-page">
+        <section class="auth-hero">
+            <a class="brand" href="{{ url_for('login') }}">
+                <span class="brand-logo">{{ icon('database') }}</span>
+                <span class="brand-text"><strong>Company DBMS</strong><small>Enterprise data, organised</small></span>
+            </a>
+            <div class="hero-copy">
+                <h2>Run your whole company<br>from one place.</h2>
+                <p>HR, payroll, sales, inventory, finance and recruitment &mdash; {{ table_count }} connected tables with live analytics.</p>
+                <ul class="hero-points">
+                    <li>{{ icon('table') }} Full CRUD on every table with a recycle bin</li>
+                    <li>{{ icon('analytics') }} Revenue, payments and expense charts</li>
+                    <li>{{ icon('shield') }} Role-based access for admins and staff</li>
+                </ul>
+            </div>
+            <p class="hero-foot">Flask &middot; SQLAlchemy &middot; SQLite</p>
+        </section>
+
+        <section class="auth-panel">
+            <form action="{{ url_for('toggle_theme') }}" method="post" class="auth-theme">
+                <input type="hidden" name="next" value="{{ request.full_path }}">
+                <button type="submit" class="icon-btn" title="Switch to {{ 'light' if theme == 'dark' else 'dark' }} mode">
+                    {{ icon('sun' if theme == 'dark' else 'moon') }}
+                </button>
+            </form>
+            <div class="auth-inner">
+                {% include "_flash.html" %}
+                {% block auth_content %}{% endblock %}
+            </div>
+        </section>
+    </main>
+{% endif %}
+</body>
+</html>
